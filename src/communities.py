@@ -16,10 +16,19 @@ def detect_louvain_communities(
 ) -> dict[str, int]:
     """Detect communities using the Louvain algorithm.
 
+    Louvain requires non-negative edge weights, so we use absolute values.
     Returns a dict mapping node → community_id.
     """
+    if G.number_of_edges() == 0:
+        return {n: i for i, n in enumerate(G.nodes())}
+
+    # Louvain cannot handle negative weights — use |w|
+    H = G.copy()
+    for u, v, d in H.edges(data=True):
+        d["weight"] = abs(d.get("weight", 1.0))
+
     return community_louvain.best_partition(
-        G, weight="weight", resolution=resolution, random_state=random_state,
+        H, weight="weight", resolution=resolution, random_state=random_state,
     )
 
 
