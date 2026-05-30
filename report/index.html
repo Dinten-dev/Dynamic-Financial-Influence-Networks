@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dynamic Financial Influence Networks</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Literata:ital,opsz,wght@0,7..72,200..900;1,7..72,200..900&family=Public+Sans:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div id="progress-bar"></div>
+
+<header class="masthead">
+  <div class="masthead-inner">
+    <p class="eyebrow">Social Network Analysis</p>
+    <h1>Dynamic Financial Influence Networks</h1>
+    <p class="subtitle">During the COVID-19 crash of March 2020, the stock market collapsed from a system of hundreds of distinct companies into a single co-moving mass. This report examines 15 years of daily returns through the lens of network science, tracing how market structure shifts under stress and how shocks propagate through the resulting networks.</p>
+    <p class="byline">
+      <strong>Sahan Hatemo &amp; Traver Dinten</strong><br>
+      FHNW · Social Network Analysis · May 2026
+    </p>
+  </div>
+</header>
+
+<div class="site-wrap">
+
+  <nav class="toc" aria-label="Table of contents">
+    <p class="toc-label">Contents</p>
+    <ol>
+      <li><a href="#s1">Introduction</a></li>
+      <li><a href="#s2">Hypotheses</a></li>
+      <li><a href="#s3">Data &amp; Sources</a></li>
+      <li><a href="#s4">Methodology</a></li>
+      <li class="toc-has-sub">
+        <a href="#s5">Results</a><button class="toc-toggle" aria-label="Toggle sub-sections" aria-expanded="true">›</button>
+        <ol class="toc-sub">
+          <li><a href="#s5-1">Network Structure Under Stress</a></li>
+          <li><a href="#s5-2">Centrality &amp; Bridge Nodes</a></li>
+          <li><a href="#s5-3">Community Detection vs. Sector Labels</a></li>
+          <li><a href="#s5-4">Temporal Stability</a></li>
+          <li><a href="#s5-5">Comparison of Edge Definitions</a></li>
+          <li><a href="#s5-6">Minimum Spanning Tree Analysis</a></li>
+          <li><a href="#s5-7">Network Robustness</a></li>
+          <li><a href="#s5-8">Link Prediction</a></li>
+          <li><a href="#s5-9">Shock Propagation &amp; Diffusion</a></li>
+        </ol>
+      </li>
+      <li><a href="#s6">Hypothesis Evaluation</a></li>
+      <li><a href="#s8">Future Work</a></li>
+      <li><a href="#s9">Limitations</a></li>
+      <li><a href="#s10">Conclusion</a></li>
+    </ol>
+  </nav>
+
+  <main class="wrap">
+
+    <!-- ============================ 1 ============================ -->
+    <h2 id="s1"><span class="num">1</span>Introduction</h2>
+
+    <p class="lede">No stock trades in isolation. Every company is linked to others through shared investors, common economic exposure, supply chains, and correlated investor behaviour. These interdependencies mean that stress in one part of the market can rapidly transmit elsewhere.</p>
+
+    <p>The conventional approach to studying co-movement is a correlation matrix&mdash;a pairwise summary of how much stock A moves with stock B. It works, but it only describes pairs. We sought a system-level view and turned to network science: each stock becomes a node, and an edge is drawn between two stocks whenever their daily returns are statistically linked. Applied to several hundred stocks, the result is a network whose structure, central players, communities, and fragility can be analysed directly.</p>
+
+    <p>One clarification: we are not attempting to predict prices, and this is not a trading strategy. Our goal is to understand the market's structural properties and how they change between calm and crisis periods. We formulated eight hypotheses (H1&ndash;H8, presented in section 2), spanning network density under stress, centrality and bridge roles, the effect of alternative edge definitions, network robustness, link prediction, and shock propagation. In addition to these hypothesis-driven analyses, we conducted three exploratory investigations: community detection versus official sector labels (section 5.3), temporal stability of the network (section 5.4), and minimum spanning tree analysis (section 5.6).</p>
+
+    <!-- ============================ 2 ============================ -->
+    <h2 id="s2"><span class="num">2</span>Hypotheses</h2>
+
+    <p>Before examining the data, we committed to eight directional hypotheses (H1&ndash;H8). Each states a motivation and a concrete prediction. Section 5 evaluates each against the evidence, and Section 6 provides a summary scoreboard.</p>
+
+    <div class="callout assume">
+      <span class="label">H1</span>
+      <p><strong>In a crisis, everything moves together.</strong> During market panics, idiosyncratic differences become secondary as investors sell broadly. The network should therefore get denser during stress periods, with more stocks linked to more stocks.</p>
+    </div>
+
+    <div class="callout assume">
+      <span class="label">H2</span>
+      <p><strong>Sector lines blur under stress.</strong> In calm years, technology stocks cluster with technology and banks with banks. Under stress, this separation should weaken, so the network's community structure (measured by modularity) should decline.</p>
+    </div>
+
+    <div class="callout assume">
+      <span class="label">H3</span>
+      <p><strong>Big companies are the most central.</strong> Large, widely held stocks such as Apple or the major banks appear in most institutional portfolios, so they should sit at the centre of the co-movement network. We expected market capitalisation to correlate with eigenvector centrality.</p>
+    </div>
+
+    <div class="callout assume">
+      <span class="label">H4</span>
+      <p><strong>A few stocks are bridges.</strong> Some stocks should connect otherwise separate groups and show up with high betweenness centrality, and they need not be the biggest names.</p>
+    </div>
+
+    <div class="callout assume">
+      <span class="label">H5</span>
+      <p><strong>How you define a link changes the picture.</strong> We built three kinds of network (plain correlation, partial correlation, and tail risk) and expected them to differ structurally, each capturing a distinct aspect of co-movement.</p>
+    </div>
+
+    <div class="callout assume">
+      <span class="label">H6</span>
+      <p><strong>Hitting the hubs breaks the network fastest.</strong> The classic network-science result: remove the most connected nodes deliberately and the network should fall apart far faster than if nodes are removed at random.</p>
+    </div>
+
+    <div class="callout assume">
+      <span class="label">H7</span>
+      <p><strong>The network's current shape predicts next year's new links.</strong> Stocks that already share many common neighbours should be the most likely to become directly connected. Neighbourhood-overlap heuristics should beat a coin flip by a meaningful margin.</p>
+    </div>
+
+    <div class="callout assume">
+      <span class="label">H8</span>
+      <p><strong>Hub stocks are the most dangerous shock entry points.</strong> Because central stocks connect to more of the market, a shock seeded there should spread further and faster than one seeded from random stocks.</p>
+    </div>
+
+    <!-- ============================ 3 ============================ -->
+    <h2 id="s3"><span class="num">3</span>Data &amp; Sources</h2>
+
+    <p>We pulled daily prices from Yahoo Finance with the free <code>yfinance</code> Python library. We aimed at the 150 largest companies in the S&amp;P 500. 148 came back, and after a quality filter (a stock had to have data on at least 90% of trading days) we kept 143 stocks. The window runs from 3 January 2011 to 30 April 2026, about 15 years or roughly 3,850 trading days per stock.</p>
+
+    <p>Instead of raw prices we work with log-returns, the day-to-day percentage change, log-transformed. This is standard practice: it puts a $30 stock and a $3,000 stock on the same footing and produces returns with more convenient statistical properties.</p>
+
+    <p>Before any modelling, we verified data quality. The map below shows where values were missing. The data is largely complete, with gaps only for companies that did not exist yet in 2011. Those long streaks are exactly the rows that fail the 90% filter, so the dropouts are explainable rather than random.</p>
+
+    <figure>
+      <img src="images/missing_values_heatmap.png" alt="Heatmap of missing values per stock over time" loading="lazy">
+      <figcaption>Figure 1. Missing-data check. Each row is a stock, time runs left to right, dark marks a gap. The handful of stocks with long blank stretches on the left (later listings like Meta or Phillips 66) are the ones the 90% coverage filter removed. Everything we kept is essentially solid across the full 15 years.</figcaption>
+    </figure>
+
+    <p>We also examined the return distributions, which match standard expectations from financial econometrics. The distribution is taller in the middle and heavier in the tails than a normal bell curve (leptokurtic), meaning calm days are more common than expected but extreme days are too. There is also a slight negative skew, reflecting the tendency for crashes to be sharper than rallies.</p>
+
+    <figure>
+      <img src="images/return_distribution.png" alt="Distribution of daily log-returns" loading="lazy">
+      <figcaption>Figure 2. Daily log-returns against a fitted normal curve. Notice the sharp central peak and the tails that refuse to die off, the classic "fat tails" of financial data. A normal distribution would badly underestimate how often extreme days happen.</figcaption>
+    </figure>
+
+    <p>The final check was the most reassuring. If our data is sound, known historical crises should be visible without any modelling. They are. The normalised price chart below shows the 2015-16 China slowdown, the late-2018 sell-off, the COVID-19 plunge in early 2020, the 2022 inflation slump, and the 2023 regional-banking scare. These five episodes became our official stress periods; everything else counts as calm.</p>
+
+    <figure>
+      <img src="images/price_evolution_stress.png" alt="Normalised prices with five stress periods shaded" loading="lazy">
+      <figcaption>Figure 3. The median stock's normalised price (line) with its interquartile band (shaded blue), and the five stress periods marked in colour. The COVID band in early 2020 is the one place the whole market visibly buckles at once. Seeing every known crisis land where it should gave us confidence the data was sound. <span class="fignote">Data basis: 143 stocks, daily prices normalised to 100 at the start.</span></figcaption>
+    </figure>
+
+    <!-- ============================ 4 ============================ -->
+    <h2 id="s4"><span class="num">4</span>Methodology</h2>
+
+    <p>A network needs two decisions: what counts as a connection, and over what stretch of time.</p>
+
+    <p><strong>Time.</strong> Markets change, so one network for all 15 years would be meaningless. We used a rolling window instead. Take one year of data (252 trading days), build a network, slide forward by one month (21 trading days), build another, and repeat. That leaves us with 172 overlapping networks, a sequence of monthly snapshots capturing the market's evolution.</p>
+
+    <p><strong>Connection.</strong> We deliberately employed three edge definitions, each capturing a different aspect of co-movement.</p>
+
+    <ul>
+      <li><strong>Correlation network.</strong> Link two stocks if their returns move together with a correlation of at least 0.3. The everyday, intuitive definition.</li>
+      <li><strong>Partial-correlation network.</strong> Link two stocks only if they still move together after accounting for every other stock. This strips out the "everyone follows the market" effect and leaves the direct wiring. We estimate it with the Graphical Lasso, which is built to return a sparse graph.</li>
+      <li><strong>Tail-risk network.</strong> Link two stocks if they tend to have their worst days on the same days, both crashing below their 5th percentile together more often than chance allows. This one is about shared disaster, not everyday drift.</li>
+    </ul>
+
+    <p>Even at a glance, the three definitions disagree substantially. The correlation network is dense and difficult to interpret visually, the partial-correlation network is a thin skeleton, and the tail-risk network is dense in its own way.</p>
+
+    <div class="fig-tabs">
+      <nav class="fig-tab-nav">
+        <button class="fig-tab active" data-target="fig4a">Correlation</button>
+        <button class="fig-tab" data-target="fig4b">Partial corr.</button>
+        <button class="fig-tab" data-target="fig4c">Tail-risk</button>
+      </nav>
+      <figure id="fig4a">
+        <img src="images/network_example_correlation.png" alt="Example correlation network" loading="lazy">
+        <figcaption>Figure 4a. The correlation network. Nearly everything is connected to nearly everything, producing a dense, heavily interconnected graph. Colour marks sector, and even here warm and cool regions loosely group together.</figcaption>
+      </figure>
+      <figure id="fig4b" hidden>
+        <img src="images/network_example_partial_corr.png" alt="Example partial correlation network" loading="lazy">
+        <figcaption>Figure 4b. The partial-correlation network, the same stocks and the same period. Once indirect links are removed almost nothing survives, revealing the market's direct-linkage backbone. Most apparent connections were simply shared exposure to the broad market.</figcaption>
+      </figure>
+      <figure id="fig4c" hidden>
+        <img src="images/network_example_tail_risk.png" alt="Example tail-risk network" loading="lazy">
+        <figcaption>Figure 4c. The tail-risk network, who crashes together. Very dense, because extreme down-days tend to be shared market-wide. This is the view that matters for systemic risk.</figcaption>
+      </figure>
+    </div>
+
+    <!-- ============================ 5 ============================ -->
+    <h2 id="s5"><span class="num">5</span>Results</h2>
+
+    <h3 id="s5-1">5.1 Network Structure Under Stress</h3>
+
+    <p>This section evaluates H1 (density increases under stress) and H2 (modularity decreases under stress). We sorted all 172 windows into calm or stress depending on whether the window's midpoint fell inside one of the five crisis periods, which left 147 calm windows and 25 stress windows, then compared the two groups.</p>
+
+    <p>The density timeline provides a direct overview. Density measures the fraction of all possible links that actually exist, from 0 (no links) to 1 (everyone connected to everyone). Reading left to right, the line is high and variable in the early 2010s, sinks into a calm trough around 2017 when the market was quiet and loosely wired, then rises sharply toward 1.0 around the COVID crash in 2020. There is a second clear increase through 2022. The two largest peaks&mdash;the COVID plateau in 2020 and the 2022 slump&mdash;align with their stress bands, while the milder 2018 and 2023 episodes barely move the line. During broad market stress, nearly every stock becomes co-linked with nearly every other.</p>
+
+    <figure>
+      <img src="images/density_over_time.png" alt="Network density over time" loading="lazy">
+      <figcaption>Figure 5. Density across the 172 monthly windows, with stress periods shaded. The violent climb in early 2020 is the COVID crash turning 143 stocks into a single herd. Density ranged from about 0.11 in the quietest months to 0.97 at the peak of the panic. <span class="fignote">Data basis: correlation networks, |r| &ge; 0.3, one per rolling window.</span></figcaption>
+    </figure>
+
+    <p>The numbers confirm the visual pattern. Median density was 0.54 in calm windows and 0.76 in stress, and a Mann-Whitney U test (a rank-based comparison that does not assume a bell curve) puts the gap at p &approx; 0.0007, comfortably significant. Clustering rose the same way, from 0.38 to 0.44 (p &approx; 0.003), and the average distance between any two stocks shrank from 1.49 to 1.24 hops. The market contracts measurably under crisis conditions.</p>
+
+    <figure>
+      <img src="images/stress_vs_calm_global_metrics.png" alt="Stress versus calm comparison of global metrics" loading="lazy">
+      <figcaption>Figure 6. The same calm-versus-stress split drawn as box plots for three metrics: density, clustering, and modularity. The orange line in each box is the median and the box covers the middle 50% of windows. Density and clustering sit clearly higher in the stress boxes while modularity sits lower, the three fingerprints of the market fusing into one blob. The density boxes barely overlap, which is what a small p-value looks like in picture form.</figcaption>
+    </figure>
+
+    <p>Modularity is the complement of the density result. It measures how cleanly the network splits into separate communities, so if sectors dissolve it should fall. It does move in the expected direction, and in the sharpest comparison it drops substantially: the 2019 calm network scored 0.19 and the 2020 crisis network only 0.05. Across all windows the calm-versus-stress gap is softer (median 0.12 against 0.10, p &approx; 0.07), so the effect is real but represents a directional tendency rather than a strong one.</p>
+
+    <figure>
+      <img src="images/modularity_over_time.png" alt="Modularity over time" loading="lazy">
+      <figcaption>Figure 7. Modularity over time. It broadly tracks opposite to density, dipping during the big crises (most obviously the deep 2020 dip) as the tidy sector groupings melt into one connected mass. The relationship is noisier than density, which is why we call H2 only partly supported.</figcaption>
+    </figure>
+
+    <div class="callout found">
+      <span class="label">How it turned out · H1 &amp; H2</span>
+      <p>H1 is clearly supported: the network gets denser, tighter, and smaller-world under stress. H2 is supported in direction but only weakly across all windows (p &approx; 0.07), even though the headline 2019-to-2020 modularity drop was dramatic. Together they reflect the well-known correlation breakdown phenomenon: diversification weakens precisely during the periods when it is most needed.</p>
+    </div>
+    <span class="verdict yes">H1 confirmed</span> &nbsp; <span class="verdict partial">H2 partly held</span>
+
+    <h3 id="s5-2">5.2 Centrality &amp; Bridge Nodes</h3>
+
+    <p>There are two fundamentally different ways to matter in a network. <em>Eigenvector centrality</em> rewards being connected to other well-connected stocks&mdash;a measure of systemic importance. <em>Betweenness centrality</em> rewards sitting on the shortest paths between all other pairs&mdash;a measure of brokerage.</p>
+
+    <p>During the 2020 stress window the eigenvector ranking was led by large, broadly held names: Berkshire Hathaway (BRK-B), Visa (V), and Morgan Stanley (MS), with Linde (LIN) and Norfolk Southern (NSC) close behind. What they share is exactly what one would expect at the centre of a stressed market: they are large, widely held, and tightly coupled to everything else. In the calm 2019 ranking the leaders were a slightly different group (BlackRock, American Express, Honeywell, Microsoft), indicating that the core membership shifts somewhat between regimes but remains in the same broad category.</p>
+
+    <figure>
+      <img src="images/top_central_nodes_stress.png" alt="Top central nodes during stress" loading="lazy">
+      <figcaption>Figure 8. The most central stocks by eigenvector centrality in the 2020 crisis. The bars are bunched tightly together, a reminder that under stress the "centre" is crowded: many stocks are nearly as central as the leader because almost everyone is connected to almost everyone.</figcaption>
+    </figure>
+
+    <p>The betweenness ranking reveals a different pattern. The highest-betweenness stocks span diverse sectors: Tesla (TSLA), Gilead (GILD), General Mills (GIS), the gold miner Newmont (NEM), and AMD. These are not among the largest firms. Their high betweenness arises from connecting parts of the market that otherwise have few direct links. Tesla, for instance, does not co-move cleanly with either the technology or automotive cluster, positioning it as a bridge between the two.</p>
+
+    <figure>
+      <img src="images/betweenness_bridge_nodes.png" alt="Bridge nodes by betweenness" loading="lazy">
+      <figcaption>Figure 9. Top stocks by betweenness. Compared with Figure 8 the names are completely different and span unrelated sectors, which is the signature of a bridge: importance here comes from <em>position</em>, not size.</figcaption>
+    </figure>
+
+    <figure>
+      <img src="images/centrality_by_sector.png" alt="Centrality grouped by sector" loading="lazy">
+      <figcaption>Figure 10. Average centrality rolled up by sector. Financials and large industrials sit at the top, the consumer-defensive and utility names lower down, which fits the idea that the market's core is built from broadly held, economically sensitive stocks.</figcaption>
+    </figure>
+
+    <p>Finally we tested H3 directly by correlating each stock's market capitalisation with its centrality. The link is positive and statistically significant but modest. In the stress window the rank correlation is &rho; &approx; 0.18 (p &approx; 0.03), and in calmer 2019 it is somewhat stronger at &rho; &approx; 0.34. Size contributes to centrality, but it is far from the whole explanation.</p>
+
+    <figure>
+      <img src="images/market_cap_vs_centrality.png" alt="Market cap versus centrality scatter plot" loading="lazy">
+      <figcaption>Figure 11. Market value (log scale) against eigenvector centrality, one dot per stock. The cloud drifts gently upward, so bigger does mean more central on average, but the scatter is wide and plenty of mid-cap names sit as high as the giants. A weak but genuine relationship.</figcaption>
+    </figure>
+
+    <div class="callout found">
+      <span class="label">How it turned out · H3 &amp; H4</span>
+      <p>Both supported. Larger stocks are significantly more central (H3), and a diverse set of mid-cap stocks act as cross-sector bridges (H4). The important nuance is that the size-to-centrality link is real but weak, so "biggest" does not automatically mean "most central".</p>
+    </div>
+    <span class="verdict yes">H3 confirmed</span> &nbsp; <span class="verdict yes">H4 confirmed</span>
+
+    <h3 id="s5-3">5.3 Community Detection vs. Sector Labels</h3>
+
+    <p class="section-kind">Exploratory analysis</p>
+
+    <p>We let the Louvain algorithm carve the network into communities on its own, then measured how well those communities agree with the official GICS sectors using Normalised Mutual Information (NMI), where 0 is no agreement and 1 is a perfect match.</p>
+
+    <p>The answer landed at NMI &approx; 0.16 to 0.18. There is some overlap, but the network does not simply rediscover the sector labels. More interesting is what it finds instead. In the 2020 crisis the market split into roughly two camps that cut <em>across</em> sectors, a cyclical/value side (financials, industrials, energy) and a growth/defensive side (tech, healthcare, communications). The market reorganises along a risk-appetite axis, not a tidy industry one.</p>
+
+    <figure>
+      <img src="images/community_sector_heatmap.png" alt="Community versus sector cross-tabulation heatmap" loading="lazy">
+      <figcaption>Figure 12. Detected communities (columns) against official sectors (rows); darker means more stocks. If communities equalled sectors this would be a clean diagonal. Instead each sector is smeared across both communities, the visual proof that the market groups by risk behaviour rather than industry label. <span class="fignote">Data basis: Louvain communities on the 2020 stress correlation network.</span></figcaption>
+    </figure>
+
+    <p>In summary, data-driven communities and official sectors are related but far from identical. The network captures behavioural groupings that cut across traditional industry classifications.</p>
+
+    <h3 id="s5-4">5.4 Temporal Stability</h3>
+
+    <p class="section-kind">Exploratory analysis</p>
+
+    <p>The sequence of 172 monthly networks allows us to examine whether the structure is persistent or constantly rewiring. We measured the <em>Jaccard similarity</em> of the edges between each window and the next&mdash;the fraction of connections that survived into the following month.</p>
+
+    <figure>
+      <img src="images/edge_jaccard_timeline.png" alt="Edge Jaccard similarity over time" loading="lazy">
+      <figcaption>Figure 13. Edge overlap between consecutive months. Long calm stretches sit high, meaning most links carry over, but the line plunges at the edges of crises. The sharp dips around 2020 and 2022 are the network tearing up its old wiring and rebuilding fast when the regime flips.</figcaption>
+    </figure>
+
+    <figure>
+      <img src="images/centrality_drift_timeline.png" alt="Centrality drift over time" loading="lazy">
+      <figcaption>Figure 14. How much the centrality ranking reshuffles month to month. The top of the ranking is fairly steady, so the same core of central stocks tends to stay central; it is the periphery that churns. The biggest jolts again line up with the crisis on-ramps and off-ramps.</figcaption>
+    </figure>
+
+    <p>The answer is twofold. During calm stretches the network is reasonably stable, but at the edges of a crisis it rewires sharply and fast. The central core holds together while the less important periphery shuffles around it.</p>
+
+    <h3 id="s5-5">5.5 Comparison of Edge Definitions</h3>
+
+    <p>Using identical data (calm 2019 and stress 2020), the three definitions could hardly disagree more.</p>
+
+    <div class="table-scroll">
+    <table>
+      <thead>
+        <tr><th>Network type</th><th>Period</th><th class="num">Edges</th><th class="num">Density</th><th class="num">Avg degree</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Correlation</td><td>Calm</td><td class="num">4,231</td><td class="num">0.417</td><td class="num">59.2</td></tr>
+        <tr><td>Correlation</td><td>Stress</td><td class="num">9,554</td><td class="num">0.941</td><td class="num">133.6</td></tr>
+        <tr><td>Partial corr.</td><td>Calm</td><td class="num">78</td><td class="num">0.008</td><td class="num">1.1</td></tr>
+        <tr><td>Partial corr.</td><td>Stress</td><td class="num">108</td><td class="num">0.011</td><td class="num">1.5</td></tr>
+        <tr><td>Tail-risk</td><td>Calm</td><td class="num">8,281</td><td class="num">0.816</td><td class="num">115.8</td></tr>
+        <tr><td>Tail-risk</td><td>Stress</td><td class="num">10,148</td><td class="num">1.000</td><td class="num">141.9</td></tr>
+      </tbody>
+    </table>
+    </div>
+
+    <p>The correlation network is dense and goes nearly complete under stress. The partial-correlation network is a sparse backbone (density under 2%), confirming that most apparent links are indirect. And the tail-risk network is the densest of all: in 2020 essentially every pair of stocks crashed together at some point, pushing density to a perfect 1.0. The three structural profiles are visible in Figures 4a to 4c.</p>
+
+    <div class="callout found">
+      <span class="label">How it turned out · H5</span>
+      <p>Confirmed. The three definitions give three genuinely different views of the same market, with densities running from under 2% to a full 100%. None is the "right" one; they are complementary, and using only one would have hidden substantial structural information.</p>
+    </div>
+    <span class="verdict yes">H5 confirmed</span>
+
+    <h3 id="s5-6">5.6 Minimum Spanning Tree Analysis</h3>
+
+    <p class="section-kind">Exploratory analysis</p>
+
+    <p>The full correlation network is too dense for direct visual interpretation, so we also extracted its <em>Minimum Spanning Tree</em>&mdash;the smallest set of links (exactly 142 for 143 stocks) that still connects everyone. This is a standard technique in financial-network research that exposes the backbone structure.</p>
+
+    <div class="fig-tabs">
+      <nav class="fig-tab-nav">
+        <button class="fig-tab active" data-target="fig15">Calm period</button>
+        <button class="fig-tab" data-target="fig16">Stress period</button>
+      </nav>
+      <figure id="fig15">
+        <img src="images/mst_calm_period.png" alt="Minimum spanning tree, calm period" loading="lazy">
+        <figcaption>Figure 15. The spanning tree in a calm period. It sprawls outward with several local hubs and long branches, the look of a market with many semi-independent neighbourhoods.</figcaption>
+      </figure>
+      <figure id="fig16" hidden>
+        <img src="images/mst_stress_period.png" alt="Minimum spanning tree, stress period" loading="lazy">
+        <figcaption>Figure 16. The spanning tree in the 2020 stress period. Compared with Figure 15 it pulls into a tighter, more star-like shape, clustering around a few large, diversified blue-chips. This is the structural signature of flight to quality.</figcaption>
+      </figure>
+    </div>
+
+    <p>Under stress the tree becomes noticeably more star-shaped, collapsing toward a handful of safe, liquid names. When conditions deteriorate, the market reorganises its backbone around the stocks that investors trust most.</p>
+
+    <h3 id="s5-7">5.7 Network Robustness</h3>
+
+    <p>The robustness analysis produced an unexpected result. We removed stocks from the 2020 stress network one at a time, in three ways: at random, targeting the highest-degree stocks, and targeting the highest-betweenness stocks, then measured how fast the giant component (the largest still-connected chunk) fell apart.</p>
+
+    <figure>
+      <img src="images/robustness_random_vs_targeted.png" alt="Robustness: random versus targeted node removal" loading="lazy">
+      <figcaption>Figure 17. Removing stocks from the stress network. All three curves stay almost flat and sit on top of each other; even after taking out 80% of stocks the giant component holds above 50%, and targeted removal is no faster than random. On a normal network these lines would peel apart and crash. <span class="fignote">Data basis: 2020 stress correlation network, random curve averaged over 10 orderings.</span></figcaption>
+    </figure>
+
+    <p>The textbook prediction is that targeted attacks should shatter a network far faster than random failure. Here nothing shattered. The test for "targeted beats random" came back at p = 1.0, completely non-significant. The explanation connects directly to the density result from &sect;5.1 (H1): the stress network is near-complete (density &approx; 0.94). When almost every stock is linked to almost every other, there are so many redundant paths that no single removal matters, and there is no meaningful distinction between hubs and non-hubs when nearly every node has near-maximal degree.</p>
+
+    <div class="callout found">
+      <span class="label">How it turned out · H6</span>
+      <p>Not confirmed, but informatively so. Targeted removal was no more damaging than random because the crisis network is almost fully connected. The same test would likely behave very differently on a sparse network (the calm-period or partial-correlation graph). Extreme stress makes the market both highly connected and, as a side effect, highly robust to losing any single player.</p>
+    </div>
+    <span class="verdict no">H6 not confirmed</span>
+
+    <h3 id="s5-8">5.8 Link Prediction</h3>
+
+    <p>So far we have only described networks that already exist. Link prediction asks the harder question: given the market's current network structure, can we anticipate which pairs of stocks will <em>start</em> co-moving next? This is the network-science problem of predicting future ties from current structural proximity.</p>
+
+    <p>We set it up as an honest historical hold-out. We trained on the calm 2017 network, which was loosely wired (density 0.11), and treated the 2018 network as the future we were trying to anticipate. For every pair of stocks that was <em>not</em> linked in 2017, four classic neighbourhood heuristics score how likely it is to become a link, and we grade them against what actually happened in 2018, where 5,779 of the 9,089 candidate pairs really did connect.</p>
+
+    <figure>
+      <img src="images/link_prediction_auc.png" alt="ROC-AUC of link prediction heuristics" loading="lazy">
+      <figcaption>Figure 18. How well each heuristic ranks the pairs that genuinely formed, measured by ROC-AUC (0.5 is a coin flip, 1.0 is perfect). All four beat chance, with Adamic-Adar, Jaccard, and Resource Allocation leading at about 0.67 and the simpler Preferential Attachment trailing at 0.64. Precision@50 and lift over the 64% base rate are reported in the table below. <span class="fignote">Data basis: train on 2017 correlation network, evaluate on 2018.</span></figcaption>
+    </figure>
+
+    <p>Because 64% of all candidate pairs formed a link in 2018 (a high base rate), ROC-AUC alone can overstate the practical improvement. The table below adds Precision@50&mdash;the fraction of each predictor&rsquo;s 50 most confident picks that actually formed&mdash;and the <em>lift</em> over the base rate (0.636). The lift column isolates how much better a predictor is than picking candidates at random.</p>
+
+    <div class="table-scroll">
+    <table>
+      <thead>
+        <tr><th>Predictor</th><th class="num">ROC-AUC</th><th class="num">Prec@50</th><th class="num">Lift vs.&nbsp;base</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Adamic-Adar</td><td class="num">0.667</td><td class="num">0.96</td><td class="num">+0.32</td></tr>
+        <tr><td>Jaccard Coefficient</td><td class="num">0.666</td><td class="num">0.92</td><td class="num">+0.28</td></tr>
+        <tr><td>Resource Allocation</td><td class="num">0.665</td><td class="num">0.98</td><td class="num">+0.34</td></tr>
+        <tr><td>Preferential Attachment</td><td class="num">0.645</td><td class="num">0.98</td><td class="num">+0.34</td></tr>
+        <tr><td>Random Baseline</td><td class="num">0.500</td><td class="num">0.636</td><td class="num">&mdash;</td></tr>
+      </tbody>
+    </table>
+    </div>
+
+    <p>The Precision@50 numbers reveal a nuance the AUC chart hides: Preferential Attachment (0.98) slightly outperforms Adamic-Adar (0.96) when it comes to the very top picks. Both sit well above the 0.636 base rate, confirming that structure helps, but the neighbourhood methods&rsquo; advantage over pure degree is negligible at the precision level. Most of the predictive power comes from node connectivity rather than shared local structure.</p>
+
+    <p>Every predictor beats the random baseline, which already shows that the <em>shape</em> of the 2017 network carried real information about which pairs would connect in 2018. The neighbourhood-overlap family wins on AUC, and the mechanism is intuitive: these methods predict that if two stocks already share many common neighbours, they will soon link directly. This is triadic closure&mdash;the tendency for nodes sharing many neighbours to eventually connect directly&mdash;applied to a financial network. It also builds on the community structure observed in &sect;5.3, since common neighbours usually imply shared community membership.</p>
+
+    <figure>
+      <img src="images/link_prediction_top.png" alt="Top predicted new links and whether they formed" loading="lazy">
+      <figcaption>Figure 19. The 15 pairs Adamic-Adar was most confident about. All 15 formed in 2018 (names like Honeywell-Citigroup and Wells Fargo-Honeywell, industrial and financial heavyweights). However, with a base rate of 64%, a perfect top-15 is expected from any predictor that ranks high-degree pairs first, so this result alone is not strong evidence for a local-structure signal.</figcaption>
+    </figure>
+
+    <p>Two cautions keep this result honest. First, the test is unbalanced: 64% of all candidate pairs (5,779 of 9,089) formed a link in 2018 regardless, largely because overall correlation drifted upward &mdash; a market-wide regime shift rather than local structure. With such a high base rate, &ldquo;all top-15 predictions formed&rdquo; is nearly guaranteed and should not be read as strong evidence. Second, the more telling comparison is internal: the neighbourhood methods (Adamic-Adar 0.667) beat pure Preferential Attachment (0.64) by only about 0.03 AUC. So most of the predictive power comes from a stock&rsquo;s raw connectedness, and the additional signal from shared local structure &mdash; the part H7 actually claims &mdash; is real but small.</p>
+
+    <div class="callout found">
+      <span class="label">How it turned out · H7</span>
+      <p>Confirmed, weakly. All four heuristics beat the random baseline of 0.5, with Adamic-Adar leading at AUC 0.667. However, with a base rate of 64%, the more meaningful comparison is neighbourhood methods versus the degree-only predictor (Preferential Attachment, AUC 0.64). The gap of ~0.03 shows that shared local structure adds a real but modest signal beyond what raw node degree already provides.</p>
+    </div>
+    <span class="verdict partial">H7 confirmed, weakly</span>
+
+    <h3 id="s5-9">5.9 Shock Propagation &amp; Diffusion</h3>
+
+    <p>The project's subtitle announces shock propagation, and this section delivers that analysis. Given that a few stocks are hit, how far does the damage travel through the network, and does it matter <em>which</em> stocks are hit first? We ran two standard diffusion models from the course. In the Independent Cascade each freshly hit stock gets one chance to drag down each calm neighbour. In the Threshold model a stock breaks only once enough of its neighbours have already broken.</p>
+
+    <p>We ran both on the sparse calm 2017 network (a dense crisis network would saturate instantly, as discussed below) and compared two seeding strategies: starting from the five most central stocks versus five random ones, averaged over 30 simulations each.</p>
+
+    <figure>
+      <img src="images/diffusion_spread_curves.png" alt="Shock spread curves, central versus random seeds" loading="lazy">
+      <figcaption>Figure 20. Share of the market reached as the shock spreads, step by step. In both models the central-seed curve (red) sits above the random-seed curve (blue) at every step. Starting from hubs, the Independent Cascade reaches about 27% of the market versus 16% from random seeds; the stricter Threshold model reaches 18% versus 8%. <span class="fignote">Data basis: calm 2017 correlation network, 30 runs per strategy.</span></figcaption>
+    </figure>
+
+    <p>The seeding strategy clearly matters, and the result ties together several earlier findings. The same hub stocks that topped the centrality ranking in &sect;5.2 are also the most effective entry points for contagion: shocks seeded there spread roughly twice as far as those seeded from random stocks. Shocks seeded at peripheral nodes tend to dissipate quickly. This is precisely why central nodes are the ones to monitor in any contagion process, financial or otherwise.</p>
+
+    <p>This finding also connects to the density results from &sect;5.1. When we ran the same simulation on the dense 2020 stress network, the shock reached essentially the entire market in a single step regardless of where it started. Once everything is connected, the starting location ceases to matter because the shock reaches all nodes almost immediately. The crisis network is both the most contagious and the least discriminating.</p>
+
+    <div class="callout found">
+      <span class="label">How it turned out · H8</span>
+      <p>Confirmed. On the calm 2017 network, central-hub seeds reached roughly twice as much of the market as random seeds in both models (Independent Cascade: 27% vs 16%; Threshold: 18% vs 8%). The coda is that on the dense 2020 stress network seeding strategy stopped mattering entirely &mdash; once everything is a hub, the advantage of starting at a hub disappears.</p>
+    </div>
+    <span class="verdict yes">H8 confirmed</span>
+
+    <!-- ============================ 6 ============================ -->
+    <h2 id="s6"><span class="num">6</span>Hypothesis Evaluation</h2>
+
+    <p>The following scoreboard provides a compact summary of each hypothesis alongside its key evidence and verdict. Detailed analysis appears in the referenced subsections of Section 5.</p>
+
+    <ul class="scoreboard">
+      <li>
+        <span class="hid">H1</span>
+        <span class="desc">Crises make the network denser. Median density rose from 0.54 to 0.76 (p &approx; 0.0007).</span>
+        <span class="badge yes">Confirmed</span>
+      </li>
+      <li>
+        <span class="hid">H2</span>
+        <span class="desc">Sector communities dissolve under stress. Modularity fell sharply in 2020 (0.19 to 0.05), but only weakly across all windows (p &approx; 0.07).</span>
+        <span class="badge partial">Partly</span>
+      </li>
+      <li>
+        <span class="hid">H3</span>
+        <span class="desc">Bigger companies are more central. Real but modest link (Spearman &rho; &approx; 0.18, p &approx; 0.03 in stress).</span>
+        <span class="badge yes">Confirmed</span>
+      </li>
+      <li>
+        <span class="hid">H4</span>
+        <span class="desc">Some stocks act as cross-sector bridges. Top betweenness nodes (Tesla, Gilead, Newmont) span unrelated sectors.</span>
+        <span class="badge yes">Confirmed</span>
+      </li>
+      <li>
+        <span class="hid">H5</span>
+        <span class="desc">The three network definitions differ. Densities ranged from under 2% to a full 100%.</span>
+        <span class="badge yes">Confirmed</span>
+      </li>
+      <li>
+        <span class="hid">H6</span>
+        <span class="desc">Targeted removal breaks the network faster. No difference (p = 1.0); the stress network is too dense to shatter.</span>
+        <span class="badge no">Not confirmed</span>
+      </li>
+      <li>
+        <span class="hid">H7</span>
+        <span class="desc">Network structure predicts next year's new co-movements. Adamic-Adar AUC = 0.667, but only ~0.03 above the degree-only baseline (PA 0.64) with a 64% base rate.</span>
+        <span class="badge partial">Confirmed, weakly</span>
+      </li>
+      <li>
+        <span class="hid">H8</span>
+        <span class="desc">Central-hub seeds spread a shock further than random seeds. IC: central 27% vs random 16%; Threshold: 18% vs 8%.</span>
+        <span class="badge yes">Confirmed</span>
+      </li>
+    </ul>
+
+
+
+    <!-- ============================ 7 ============================ -->
+    <h2 id="s8"><span class="num">7</span>Future Work</h2>
+
+    <p>Several extensions would strengthen and broaden the analysis.</p>
+
+    <ul class="limits">
+      <li><strong>Higher-frequency data.</strong> Intraday (e.g. five-minute) returns would allow constructing a fresh network every day instead of every month, turning each shock into its own event study rather than smearing it across a year-long window.</li>
+      <li><strong>Nonlinear edge definitions.</strong> Transfer entropy or mutual information would capture nonlinear dependencies that plain correlation misses, and copula-based tail dependence would give the tail-risk network a firmer statistical footing.</li>
+      <li><strong>A multiplex network.</strong> Currently we examine correlation, partial correlation, and tail risk separately. Stacking them into a single multi-layer network would allow studying how the three types of connection interact rather than treating them as independent views.</li>
+      <li><strong>Automated regime detection.</strong> We hand-picked five stress periods. A Hidden Markov Model or change-point detector could identify regimes automatically, removing manual judgment from the calm-versus-stress split.</li>
+      <li><strong>Temporal community tracking.</strong> A temporal community method (such as Leiden with smoothing) would follow groups as they merge and split month to month, instead of recomputing them independently each window.</li>
+      <li><strong>Live monitoring.</strong> The link-prediction and diffusion components could run on a live feed as an early-warning dashboard, flagging when the network begins tightening into the dense, all-connected crisis configuration.</li>
+    </ul>
+
+    <!-- ============================ 8 ============================ -->
+    <h2 id="s9"><span class="num">8</span>Limitations</h2>
+
+    <p>Several limitations should be noted.</p>
+
+    <ul class="limits">
+      <li><strong>Survivorship bias.</strong> We used today's S&amp;P 500 members, so companies that went bankrupt or were removed from the index never enter the sample. This likely makes the market appear somewhat more stable than it actually was.</li>
+      <li><strong>Rolling-window lag.</strong> A one-year window smooths the data, so it reacts to sudden regime changes with a delay of several months.</li>
+      <li><strong>Overlapping windows inflate significance.</strong> Consecutive rolling windows share eleven of their twelve months of data, so the 172 networks &mdash; and the 147 calm versus 25 stress windows compared in &sect;5.1 &mdash; are far from independent. The Mann-Whitney U test assumes independent observations, so its effective sample size is closer to the five distinct stress episodes than to the nominal window counts. The reported p-values (e.g. p &approx; 0.0007 for density) should therefore be read as descriptive of the gap between groups, not as exact significance levels; the true uncertainty is substantially wider.</li>
+      <li><strong>One fixed threshold drives much of the story.</strong> We used a 0.3 correlation cut-off throughout. At this level even calm-period density is high (0.54), because daily large-cap returns share a strong common market factor before any crisis. Several headline results &mdash; the near-complete stress networks (H1), the robustness null (H6), the low modularity (H2), and the instant diffusion saturation (H8) &mdash; partly reflect this low, fixed threshold rather than crisis dynamics alone. Our own partial-correlation network (density 0.008) confirms that most correlation edges are shared market exposure rather than direct linkage. A regime-aware or higher threshold would likely temper these effects.</li>
+      <li><strong>Correlation is not causation.</strong> An edge means two stocks move together, not that one moves the other. The partial-correlation network only partly addresses this, and even link prediction captures association, not causation.</li>
+    </ul>
+
+    <!-- ============================ 9 ============================ -->
+    <h2 id="s10"><span class="num">9</span>Conclusion</h2>
+
+    <p>Starting from daily prices alone, we constructed a month-by-month network representation of the stock market and evaluated eight pre-registered hypotheses. Six were clearly supported and one weakly so. Crises pull the market into one dense, undifferentiated mass (H1, with H2 leaning the same way); large stocks sit near the centre while a diverse set of mid-cap stocks serve as cross-sector bridges (H3, H4); and the choice of edge definition genuinely changes the structural picture (H5). The one hypothesis not confirmed&mdash;that targeted hub removal should fragment the network faster than random removal (H6)&mdash;was rejected for an instructive reason: a market in full panic becomes so densely wired that it is paradoxically robust, because there is no longer any single point of failure.</p>
+
+    <p>Of the two forward-looking hypotheses, H8 was clearly confirmed: a shock launched from the central hubs spreads about twice as far as one launched at random. H7&mdash;that local network structure predicts next year&rsquo;s new links&mdash;was confirmed only weakly: the neighbourhood heuristics beat a coin flip, but most of their predictive power comes from raw node degree rather than shared local structure, and the 64% base rate inflates the headline numbers. Both findings nonetheless reinforce the centrality and density results from earlier sections, demonstrating that the individual analyses form a coherent narrative rather than isolated exercises.</p>
+
+    <footer class="colophon">
+      <p><strong>Data source:</strong> daily adjusted close prices from Yahoo Finance via the <code>yfinance</code> library; sector labels from Yahoo Finance company info.
+      <p>Dynamic Financial Influence Networks · Sahan Hatemo &amp; Traver Dinten · FHNW · May 2026</p>
+    </footer>
+
+  </main>
+
+</div>
+
+<script>
+  (function () {
+    var bar = document.getElementById('progress-bar');
+    function tick() {
+      var scrolled = window.scrollY;
+      var total = document.documentElement.scrollHeight - window.innerHeight;
+      bar.style.width = total > 0 ? (scrolled / total * 100) + '%' : '0%';
+    }
+    window.addEventListener('scroll', tick, { passive: true });
+
+    var headings = Array.from(document.querySelectorAll('h2[id], h3[id]'));
+    var links = Array.from(document.querySelectorAll('.toc a'));
+
+    function markActive() {
+      var active = headings[0] ? headings[0].id : '';
+      for (var i = 0; i < headings.length; i++) {
+        if (window.scrollY + 100 >= headings[i].offsetTop) {
+          active = headings[i].id;
+        }
+      }
+      links.forEach(function (a) {
+        a.closest('li').classList.toggle('active', a.getAttribute('href') === '#' + active);
+      });
+    }
+
+    window.addEventListener('scroll', markActive, { passive: true });
+    markActive();
+  })();
+
+  (function () {
+    var btn = document.querySelector('.toc-toggle');
+    var sub = document.querySelector('.toc-sub');
+    if (!btn || !sub) return;
+    btn.addEventListener('click', function () {
+      var open = btn.getAttribute('aria-expanded') === 'true';
+      btn.setAttribute('aria-expanded', String(!open));
+      sub.classList.toggle('toc-sub--hidden', open);
+    });
+  })();
+
+  (function () {
+    document.querySelectorAll('.fig-tab-nav').forEach(function (nav) {
+      nav.addEventListener('click', function (e) {
+        var btn = e.target.closest('.fig-tab');
+        if (!btn) return;
+        var wrap = nav.closest('.fig-tabs');
+        wrap.querySelectorAll('.fig-tab').forEach(function (b) { b.classList.remove('active'); });
+        btn.classList.add('active');
+        wrap.querySelectorAll('figure').forEach(function (f) { f.hidden = true; });
+        var target = wrap.querySelector('#' + btn.dataset.target);
+        if (target) target.hidden = false;
+      });
+    });
+  })();
+
+  (function () {
+    var overlay = null;
+    function open(src) {
+      overlay = document.createElement('div');
+      overlay.className = 'lightbox';
+      var img = document.createElement('img');
+      img.src = src;
+      overlay.appendChild(img);
+      document.body.appendChild(overlay);
+      requestAnimationFrame(function () { overlay.classList.add('open'); });
+      overlay.addEventListener('click', close);
+      document.addEventListener('keydown', onKey);
+    }
+    function close() {
+      if (!overlay) return;
+      overlay.classList.remove('open');
+      overlay.addEventListener('transitionend', function () {
+        if (overlay && overlay.parentNode) overlay.parentNode.removeChild(overlay);
+        overlay = null;
+      });
+      document.removeEventListener('keydown', onKey);
+    }
+    function onKey(e) { if (e.key === 'Escape') close(); }
+    document.addEventListener('click', function (e) {
+      if (e.target.matches('figure img')) open(e.target.src);
+    });
+  })();
+
+</script>
+
+</body>
+</html>

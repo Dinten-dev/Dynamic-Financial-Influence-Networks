@@ -11,7 +11,7 @@ OUTPUT_FIGURES = ROOT_DIR / "outputs" / "figures"
 OUTPUT_TABLES = ROOT_DIR / "outputs" / "tables"
 OUTPUT_NETWORKS = ROOT_DIR / "outputs" / "networks"
 REPORT_DIR = ROOT_DIR / "report"
-REPORT_FIGURES = REPORT_DIR / "report_figures"
+REPORT_IMAGES = REPORT_DIR / "images"
 
 # ── Data parameters ───────────────────────────────────────────────────
 START_DATE = "2011-01-01"
@@ -36,6 +36,7 @@ STRESS_PERIODS = {
     "2022 Inflation / Rate Hikes": ("2022-01-03", "2022-10-12"),
     "2018 Q4 Sell-off": ("2018-10-01", "2018-12-24"),
     "2015-16 China Slowdown": ("2015-08-10", "2016-02-11"),
+    "2023 Regional Banking Stress": ("2023-03-01", "2023-05-31"),
 }
 
 # ── Market reference tickers ─────────────────────────────────────────

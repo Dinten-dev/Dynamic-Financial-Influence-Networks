@@ -38,13 +38,15 @@ def threshold_matrix(
         ``"quantile"``– keep entries above the *value*-th quantile.
         ``"top_k"``   – per row, keep the *value* largest (int).
     """
-    mat = matrix.copy()
-    np.fill_diagonal(mat.values, 0)
+    arr = matrix.to_numpy(copy=True)
+    np.fill_diagonal(arr, 0)
+    mat = pd.DataFrame(arr, index=matrix.index, columns=matrix.columns)
 
     if method == "abs":
         mat[mat.abs() < value] = 0
     elif method == "quantile":
-        q = np.nanquantile(mat.values[mat.values != 0], value)
+        vals = mat.to_numpy()
+        q = np.nanquantile(vals[vals != 0], value)
         mat[mat.abs() < q] = 0
     elif method == "top_k":
         k = int(value)
@@ -192,8 +194,9 @@ def build_granger_network(
                     G.nodes[ticker][k] = v
 
     # Pre-select pairs by absolute correlation to limit computation
-    corr = returns.corr().abs()
-    np.fill_diagonal(corr.values, 0)
+    corr_arr = returns.corr().abs().to_numpy(copy=True)
+    np.fill_diagonal(corr_arr, 0)
+    corr = pd.DataFrame(corr_arr, index=tickers, columns=tickers)
     pairs = []
     for i, t1 in enumerate(tickers):
         for j in range(i + 1, len(tickers)):

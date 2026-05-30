@@ -101,8 +101,19 @@ def plot_metric_timeline(
 
     if stress_periods is None:
         stress_periods = STRESS_PERIODS
+    stress_colors = plt.cm.Set2.colors
+    color_map = {
+        label: stress_colors[i % len(stress_colors)]
+        for i, label in enumerate(stress_periods.keys())
+    }
     for label, (s, e) in stress_periods.items():
-        ax.axvspan(pd.Timestamp(s), pd.Timestamp(e), alpha=0.15, color="red", label=label)
+        ax.axvspan(
+            pd.Timestamp(s),
+            pd.Timestamp(e),
+            alpha=0.2,
+            color=color_map[label],
+            label=label,
+        )
 
     handles, labels = ax.get_legend_handles_labels()
     by_label = dict(zip(labels, handles))

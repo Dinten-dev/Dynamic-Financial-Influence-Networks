@@ -9,7 +9,7 @@
 
 ## Overview
 
-This project examines stock markets as **dynamic networks**. Nodes represent individual stocks; edges represent statistical relationships (correlation, partial correlation, tail-risk co-exceedance, Granger causality). Networks are constructed over rolling windows to compare calm and stress market phases.
+This project examines stock markets as **dynamic networks**. Nodes represent individual stocks; edges represent statistical relationships (correlation, partial correlation, tail-risk co-exceedance). Networks are constructed over rolling windows to compare calm and stress market phases.
 
 The goal is **not** financial forecasting, but a rigorous, multi-faceted social network analysis of market structure, centrality, communities, robustness, and temporal evolution.
 
@@ -23,6 +23,20 @@ The goal is **not** financial forecasting, but a rigorous, multi-faceted social 
 | F4 | How stable are network structures over time? |
 | F5 | How do correlation, partial-correlation, and tail-risk networks differ? |
 | F6 | How robust is the network to targeted vs. random node removal? |
+| F7 | Can structural heuristics predict future co-movement edges? |
+| F8 | Do shocks propagate further when seeded at central nodes? |
+
+## Report
+
+The full written report is a static HTML page:
+
+```
+report/index.html
+```
+
+Open it in any browser to read the complete analysis, including all figures, hypothesis results, and discussion.
+
+After running notebooks 01–11, run **notebook 12** to copy the latest figures from `outputs/figures/` into `report/images/`.
 
 ## Repository Structure
 
@@ -30,8 +44,6 @@ The goal is **not** financial forecasting, but a rigorous, multi-faceted social 
 ├── README.md
 ├── requirements.txt
 ├── .gitignore
-├── app.py                          # Streamlit dashboard
-│
 ├── data/
 │   ├── raw/                        # Downloaded OHLCV data (parquet)
 │   ├── processed/                  # Cleaned prices, log-returns
@@ -47,7 +59,9 @@ The goal is **not** financial forecasting, but a rigorous, multi-faceted social 
 │   ├── 07_temporal_network_analysis.ipynb # Rolling windows, edge stability
 │   ├── 08_mst_analysis.ipynb       # Minimum Spanning Tree
 │   ├── 09_robustness_analysis.ipynb # Random vs. targeted removal, H6
-│   └── 10_results_for_report.ipynb # Collect report materials
+│   ├── 10_link_prediction.ipynb    # Link prediction, H7
+│   ├── 11_diffusion.ipynb          # Shock propagation, H8
+│   └── 12_results_for_report.ipynb # Publish figures to report site
 │
 ├── src/
 │   ├── config.py                   # Paths, parameters, constants
@@ -55,13 +69,15 @@ The goal is **not** financial forecasting, but a rigorous, multi-faceted social 
 │   ├── data_loader.py              # Download & I/O
 │   ├── preprocessing.py            # Cleaning, log-returns, features
 │   ├── eda.py                      # EDA helpers
-│   ├── network_builder.py          # Correlation, partial corr, tail-risk, Granger
+│   ├── network_builder.py          # Correlation, partial corr, tail-risk
 │   ├── metrics.py                  # Global & node-level metrics
 │   ├── communities.py              # Louvain, NMI/ARI
 │   ├── temporal.py                 # Rolling windows, Jaccard, drift
 │   ├── robustness.py               # Node removal simulations
 │   ├── visualization.py            # Plotting functions
-│   └── statistics.py               # Hypothesis tests
+│   ├── statistics.py               # Hypothesis tests
+│   ├── link_prediction.py          # Link prediction heuristics
+│   └── diffusion.py                # Diffusion / shock propagation (ndlib)
 │
 ├── outputs/
 │   ├── figures/                    # All exported plots
@@ -70,8 +86,10 @@ The goal is **not** financial forecasting, but a rigorous, multi-faceted social 
 │
 └── report/
     ├── report_outline.md           # Report structure
-    ├── report_figures/             # Curated figures for report
-    └── findings_summary.md         # Key findings in markdown
+    ├── report.md                   # Report draft (markdown)
+    ├── index.html                  # Main report page
+    ├── style.css
+    └── images/                     # Figures (published by notebook 12)
 ```
 
 ## Setup
@@ -106,31 +124,15 @@ Run the notebooks **in order** — each depends on outputs from previous steps:
 07_temporal_network_analysis.ipynb → temporal evolution
 08_mst_analysis.ipynb           → minimum spanning tree
 09_robustness_analysis.ipynb    → robustness simulation
-10_results_for_report.ipynb     → collect report materials
+10_link_prediction.ipynb        → link prediction (H7)
+11_diffusion.ipynb              → shock propagation (H8)
+12_results_for_report.ipynb     → publish figures to report site
 ```
 
 ```bash
 # Start Jupyter
 jupyter lab
-
-# After running all notebooks, start the dashboard
-streamlit run app.py
 ```
-
-## Dashboard
-
-The Streamlit dashboard provides interactive exploration of pre-computed results:
-
-1. **Project Overview** — description and research questions
-2. **Data Quality** — missing values, distributions
-3. **Network Explorer** — network visualizations by type and period
-4. **Global Metrics** — density, clustering, components over time
-5. **Centrality Rankings** — top stocks by centrality metric
-6. **Communities** — community structure vs. sectors
-7. **Robustness** — random vs. targeted node removal
-8. **Key Findings** — summary of all results
-
-> **Note:** The dashboard loads pre-computed outputs. Run notebooks 01–10 first.
 
 ## Reproducibility
 
@@ -144,13 +146,4 @@ The Streamlit dashboard provides interactive exploration of pre-computed results
 - **Stock prices:** Yahoo Finance via [yfinance](https://github.com/ranaroussi/yfinance)  
   (free, no API key required)
 - **Sector/industry labels:** Yahoo Finance company info
-- **Academic use:** Data is used for educational purposes within the FHNW curriculum.
-
-## Limitations
-
-- **Survivorship bias:** Current S&P 500 constituents are used, not historical.
-- **Adjusted close:** Retroactive adjustments may introduce subtle artifacts.
-- **Correlation ≠ causation:** Edge definitions capture statistical association,
-  not causal relationships (except the optional Granger network).
-- **Rolling windows:** Temporal smoothing delays detection of regime changes.
-- **Static thresholds:** The same correlation threshold is applied across regimes.
+- **Academic use:** Data is used for educational purposes
